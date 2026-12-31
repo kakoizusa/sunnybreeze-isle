@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>晴風嶼 Sunnybreeze Isle — 小島生活模擬</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 標題畫面 -->
+  <div id="titleScreen" class="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">🏝️ 治癒系小島生活模擬</div>
+      <h1 class="title-main">晴風嶼</h1>
+      <p class="title-sub">Sunnybreeze Isle</p>
+      <p class="title-desc">
+        耕作、釣魚、捕蟲、挖礦、烹飪、自由裝潢、<br />
+        結交可愛島民、重建燈塔與溫泉，享受四季慶典！
+      </p>
+      <div class="title-actions">
+        <button id="btnContinue" class="btn btn-primary btn-lg hidden">🌿 繼續我的小島</button>
+        <button id="btnNewGame" class="btn btn-accent btn-lg">✨ 開始全新生活</button>
+      </div>
+      <div class="title-tips">
+        操作：<code>WASD / 方向鍵</code> 移動　<code>空白鍵 / 點擊</code> 使用工具　<code>E</code> 互動　<code>1-9</code> 切換欄位
+      </div>
+    </div>
+  </div>
+
+  <!-- 遊戲中 HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- 左上角狀態 -->
+    <div class="hud-left">
+      <div class="status-pill">
+        <span id="hudSeasonIcon">🌸</span>
+        <span id="hudDate">第1年 春 1日</span>
+        <span class="sep">|</span>
+        <span id="hudWeather">☀️ 晴朗</span>
+        <span class="sep">|</span>
+        <span id="hudClock" class="clock-text">08:00</span>
+      </div>
+      <div id="hudFestival" class="festival-pill hidden"></div>
+      <div class="stats-row">
+        <div class="coin-pill">🪙 <span id="hudCoins">160</span></div>
+        <div class="stamina-wrap">
+          <span class="stamina-label">⚡</span>
+          <div class="stamina-bar">
+            <div id="hudStaminaFill" class="stamina-fill"></div>
+          </div>
+          <span id="hudStaminaText" class="stamina-num">100/100</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右上角快捷選單 -->
+    <div class="hud-right">
+      <button class="icon-btn" data-modal="bag" title="背包 (B)">🎒<span>背包</span></button>
+      <button class="icon-btn" data-modal="craft" title="製作與升級 (C)">🔨<span>製作</span></button>
+      <button class="icon-btn" data-modal="cook" title="料理 (K)">🍳<span>料理</span></button>
+      <button class="icon-btn" data-modal="projects" title="公共建設 (P)">🏗️<span>建設</span></button>
+      <button class="icon-btn" data-modal="codex" title="圖鑑 (X)">📖<span>圖鑑</span></button>
+      <button class="icon-btn" data-modal="achievements" title="成就 (J)">🏆<span>成就</span></button>
+      <button class="icon-btn" data-modal="map" title="地圖 (M)">🗺️<span>地圖</span></button>
+      <button class="icon-btn" data-modal="settings" title="設定與存檔">⚙️<span>設定</span></button>
+    </div>
+
+    <!-- 底部工具列 -->
+    <div id="hotbar" class="hotbar"></div>
+
+    <!-- 釣魚拉竿小遊戲 -->
+    <div id="fishingBarWrap" class="fishing-wrap hidden">
+      <div class="fishing-title">🎣 按住空白鍵 / 滑鼠</div>
+      <div class="fishing-body">
+        <div class="fishing-track">
+          <div id="fishZone" class="fish-zone"></div>
+          <div id="fishIcon" class="fish-icon">🐟</div>
+        </div>
+        <div class="fish-progress-track">
+          <div id="fishProgressFill" class="fish-progress-fill"></div>
+        </div>
+      </div>
+      <div id="fishRarityLabel" class="fish-rarity">普通</div>
+    </div>
+
+    <!-- 手機觸控控制 -->
+    <div id="touchControls" class="touch-controls">
+      <div class="dpad">
+        <button data-dir="up" class="dpad-btn up">▲</button>
+        <button data-dir="left" class="dpad-btn left">◀</button>
+        <button data-dir="right" class="dpad-btn right">▶</button>
+        <button data-dir="down" class="dpad-btn down">▼</button>
+      </div>
+      <div class="touch-actions">
+        <button id="btnTouchInteract" class="touch-act secondary">E<br/>互動</button>
+        <button id="btnTouchAct" class="touch-act primary">使用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗容器 -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">標題</h2>
+        <button id="modalClose" class="modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div id="modalTabs" class="modal-tabs hidden"></div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 通知吐司 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- 隱藏匯入檔 input -->
+  <input type="file" id="importFileInput" accept=".json" class="hidden" />
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
